@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Incoming transmission</title>
+<meta name="theme-color" content="#06140f">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+/* ===== EDIT HERE ===== (all text is in the CONFIG block in the script at the bottom) */
+:root{--g:#0c2a21;--g2:#06140f;--gold:#d8b45a;--ink:#efe6c9;--glow:#4de1ff}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{font-family:'Cormorant Garamond',Georgia,serif;color:var(--ink);font-size:20px;user-select:none;-webkit-user-select:none;
+background:radial-gradient(90% 60% at 50% 0,#14503d 0,transparent 70%),radial-gradient(80% 50% at 50% 100%,#3a2a0c66,transparent 70%),linear-gradient(180deg,var(--g),var(--g2))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.sc{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4dvh;padding:64px 22px 90px;text-align:center;animation:in .7s both}
+.sc.out{animation:out .4s both}
+@keyframes in{from{opacity:0;transform:scale(.97)}}@keyframes out{to{opacity:0}}
+.cin{font-family:Cinzel,Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+h1{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:clamp(26px,8vw,40px);letter-spacing:.08em;color:var(--gold);text-shadow:0 0 24px #d8b45a66}
+.line{font-size:clamp(20px,5.6vw,26px);font-style:italic;max-width:19em;line-height:1.3;min-height:2.7em;display:grid;place-items:center}
+.btn{font-family:Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;font-size:15px;padding:14px 30px;border:1px solid var(--gold);color:var(--gold);background:#0c2a21cc;box-shadow:0 0 22px #d8b45a33,inset 0 0 14px #d8b45a22;transition:.25s}
+.btn:active{transform:scale(.96);background:#d8b45a22}
+.btn.bob{animation:bob 1.8s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+.cur::after{content:"_";animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+#mute{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:9;width:42px;height:42px;border-radius:50%;border:1px solid #d8b45a88;display:grid;place-items:center;background:#06140fcc}
+.eq{display:flex;gap:3px;align-items:flex-end;height:16px}.eq i{width:3px;height:100%;background:var(--gold);transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.25s}.eq i:nth-child(3){animation-delay:.5s}
+#mute.off .eq i{animation:none;transform:scaleY(.2)}@keyframes eq{50%{transform:scaleY(1)}0%,100%{transform:scaleY(.25)}}
+#back{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:9;width:42px;height:42px;border-radius:50%;border:1px solid #d8b45a88;background:#06140fcc;color:var(--gold);display:grid;place-items:center;opacity:0;pointer-events:none;transition:.4s}
+#back.show{opacity:1;pointer-events:auto}
+
+/* case file */
+.file{position:relative;width:min(88vw,360px);padding:22px 20px;background:linear-gradient(160deg,#efe3bd,#d9c78f);color:#2b2410;box-shadow:0 18px 40px #000a,inset 0 0 40px #8a6d2a55;border-radius:3px;text-align:left}
+.file h2{font-family:Cinzel,serif;font-size:15px;letter-spacing:.2em;text-align:center;border-bottom:1px solid #2b241055;padding-bottom:10px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed #2b241033;font-size:clamp(17px,4.6vw,20px)}
+.row b{font-family:Cinzel,serif;font-size:12px;letter-spacing:.12em;padding-top:4px;white-space:nowrap}.row span{text-align:right;font-weight:600}
+.stamp{position:absolute;right:10px;bottom:24px;padding:6px 14px;border:3px solid #0e7a4f;color:#0e7a4f;font-family:Cinzel,serif;font-weight:700;font-size:26px;letter-spacing:.1em;transform:rotate(-13deg);opacity:0;pointer-events:none;background:#efe3bd99}
+.stamp.on{animation:st .5s cubic-bezier(.2,1.4,.4,1) forwards}@keyframes st{from{opacity:0;transform:rotate(-13deg) scale(3)}to{opacity:.92;transform:rotate(-13deg) scale(1)}}
+
+/* wall */
+.wall{position:relative;width:min(92vw,370px);display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2dvh,14px);padding-top:22px}
+.lights{position:absolute;left:-2%;right:-2%;top:0;height:30px;pointer-events:none}
+.lights i{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffd987;box-shadow:0 0 10px 3px #ffc85a99;animation:tl 2.6s ease-in-out infinite}
+@keyframes tl{50%{opacity:.35}}
+.fr{aspect-ratio:2/3;border:3px solid #efe6c9;background:#0a1a15;position:relative;overflow:hidden;box-shadow:0 8px 18px #000a;padding:0;transition:.5s;filter:brightness(.35) saturate(.6)}
+.fr svg{width:100%;height:100%;display:block}
+.fr.on{filter:none;box-shadow:0 0 26px #d8b45a88,0 8px 18px #000a;transform:translateY(-3px) rotate(var(--r,0deg))}
+.fr:nth-child(odd){--r:-1.5deg}.fr:nth-child(even){--r:1.5deg}
+
+/* gem */
+.gem{width:min(60vw,36dvh);aspect-ratio:1;position:relative;display:grid;place-items:center}
+.gem svg{width:100%;height:100%;filter:drop-shadow(0 0 22px #4de1ffaa);animation:gp 2.4s ease-in-out infinite}
+.gem.hit svg{animation:gh .4s}.gem.big svg{filter:drop-shadow(0 0 60px #4de1ff) drop-shadow(0 0 20px #d8b45a)}
+@keyframes gp{50%{transform:scale(1.05)}}@keyframes gh{40%{transform:scale(1.2) rotate(4deg)}}
+.meter{display:flex;gap:10px}.meter i{width:26px;height:6px;background:#4de1ff22;border:1px solid #4de1ff55;transition:.3s}.meter i.on{background:var(--glow);box-shadow:0 0 12px var(--glow)}
+.spark{position:fixed;width:6px;height:6px;border-radius:50%;background:#ffd987;box-shadow:0 0 8px #ffc85a;pointer-events:none;z-index:20}
+.flash{position:fixed;inset:0;background:#d4f6ff;pointer-events:none;z-index:15;animation:fl 1s both}@keyframes fl{from{opacity:.9}to{opacity:0}}
+@media (max-height:600px){.sc{gap:1dvh}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style></head>
+<body>
+<button id="back" aria-label="Back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="mute" aria-label="Mute music"><span class="eq"><i></i><i></i><i></i></span></button>
+<div id="stage"></div>
+
+<script>
+/* ============================ CONFIG ============================
+   Change any text here. Keep the quotes. Leave FROM empty to hide it. */
+const CONFIG = {
+  boot: ["INCOMING TRANSMISSION", "A variant has been detected...", "Please stay calm. This is only mildly dangerous."],
+  openBtn: "Open the file",
+  file: { title: "Variance File No. 0001", rows: [
+    ["Variant", "Shameema"], ["Alias", "Meema"], ["Known interests", "Marvel, Loki, fairy lights"],
+    ["Threat level", "Dangerously charming"], ["Status", "Under review"] ],
+    reviewBtn: "Stamp the file", stamp: "CLEARED", cleared: "Free to roam the timeline.", next: "Continue" },
+  wallHint: "Wake up the frames.",
+  wallLines: [
+    "Iron Man would build you a suit. Loki would just take the credit.",
+    "Captain America approves of your good heart. Loki pretends not to.",
+    "Thor sends thunder. Loki sends one tiny, very sarcastic wave.",
+    "Hulk says: gentle today. Mostly.",
+    "Your friendly neighbourhood Spider-Man is rooting for you.",
+    "And the god of mischief says you are his favourite variant."
+  ],
+  wallNext: "Almost done",
+  gemHint: "Something is stirring. Tap to charge it.",
+  gemDone: ["You've been tricked.", "Into smiling, that is."],
+  FROM: "",                 // e.g. "From Ameen"
+  replay: "Watch again"
+};
+/* ================================================================ */
+
+const $=(s,r=document)=>r.querySelector(s),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const rnd=(a,b)=>a+Math.random()*(b-a),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const stage=$('#stage'),back=$('#back'),mute=$('#mute');let idx=0,tok=0;
+
+/* ---------- original synth music (no audio file needed) ---------- */
+let A,mg,muted=false;
+function music(){
+  if(A){A.resume&&A.resume();return}
+  A=new(window.AudioContext||window.webkitAudioContext)();mg=A.createGain();mg.gain.value=.17;
+  const d=A.createDelay(),fb=A.createGain(),wet=A.createGain();d.delayTime.value=.46;fb.gain.value=.45;wet.gain.value=.55;
+  d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(mg);mg.connect(A.destination);
+  [55,82.4,110.3].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain(),l=A.createBiquadFilter(),lf=A.createOscillator(),lg=A.createGain();
+    o.type='sawtooth';o.frequency.value=f;o.detune.value=i*7;l.type='lowpass';l.frequency.value=360;g.gain.value=.2;
+    lf.frequency.value=.07+i*.03;lg.gain.value=140;lf.connect(lg);lg.connect(l.frequency);o.connect(l);l.connect(g);g.connect(mg);o.start();lf.start()});
+  const sc=[220,233.1,277.2,329.6,349.2,415.3,440,554.4],pat=[0,3,5,3,2,4,6,4,1,3,5,7,5,3,2,1];let n=0;
+  setInterval(()=>{if(A.state!=='running')return;const t=A.currentTime,o=A.createOscillator(),g=A.createGain();
+    o.type='triangle';o.frequency.value=sc[pat[n++%pat.length]]*(n%16<8?1:.5);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.9);
+    o.connect(g);g.connect(mg);g.connect(d);o.start(t);o.stop(t+1)},480);
+}
+mute.onclick=e=>{e.stopPropagation();if(!A)return music();muted=!muted;mg.gain.setTargetAtTime(muted?0:.17,A.currentTime,.1);mute.classList.toggle('off',muted);mute.setAttribute('aria-label',muted?'Unmute music':'Mute music')};
+document.addEventListener('pointerdown',()=>music());
+
+/* ---------- helpers ---------- */
+async function type(node,txt,sp=34){node.classList.add('cur');node.textContent='';for(const ch of txt){node.textContent+=ch;await sleep(sp)}node.classList.remove('cur')}
+function sparks(x,y,n=60){for(let i=0;i<n;i++){const s=el('i','spark');s.style.left=x+'px';s.style.top=y+'px';document.body.appendChild(s);const a=rnd(0,6.283),d=rnd(60,260);
+  s.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+rnd(20,120)}px) scale(.2)`,opacity:0}],{duration:rnd(900,1700),easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>s.remove()}}
+const center=e=>{const b=e.getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]};
+async function go(i){const my=++tok;const old=$('.sc',stage);if(old){old.classList.add('out');await sleep(400);old.remove()}if(my!==tok)return;
+  idx=i;back.classList.toggle('show',i>0);const r=el('section','sc');stage.appendChild(r);SC[i](r,()=>my===tok)}
+back.onclick=()=>idx>0&&go(idx-1);
+
+/* ---------- 1. boot ---------- */
+async function boot(r,ok){
+  r.innerHTML=`<p class="cin" style="font-size:14px"></p><p class="line"></p><p class="line" style="min-height:0;opacity:.8"></p><button class="btn bob" style="visibility:hidden">${CONFIG.openBtn}</button>`;
+  const [a,b,c]=[$('.cin',r),$('.line',r),$$('.line')[1]];
+  await type(a,CONFIG.boot[0],45);if(!ok())return;await type(b,CONFIG.boot[1]);if(!ok())return;await sleep(300);await type(c,CONFIG.boot[2],24);
+  if(!ok())return;const bt=$('.btn',r);bt.style.visibility='visible';bt.onclick=()=>go(1)}
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+/* ---------- 2. case file ---------- */
+function file(r){
+  const F=CONFIG.file;
+  r.innerHTML=`<div class="file"><h2>${F.title}</h2>${F.rows.map(x=>`<div class="row"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}<div class="stamp">${F.stamp}</div></div><p class="line" style="min-height:1.4em"></p><button class="btn bob">${F.reviewBtn}</button>`;
+  const bt=$('.btn',r),st=$('.stamp',r),ln=$('.line',r);let done=false;
+  bt.onclick=()=>{if(done)return go(2);done=true;st.classList.add('on');const last=$$('.row span',r).pop();last.textContent='Cleared';
+    ln.textContent=F.cleared;bt.classList.remove('bob');bt.textContent=F.next;setTimeout(()=>bt.classList.add('bob'),600);const[x,y]=center(st);sparks(x,y,40)}}
+
+/* ---------- 3. poster wall ---------- */
+const star=(cx,cy,R,r)=>Array.from({length:10},(_,k)=>{const a=-Math.PI/2+k*Math.PI/5,q=k%2?r:R;return(cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1)}).join(' ');
+const NAMES=['Iron Man','Captain America','Thor','Hulk','Spider-Man','Loki'];
+const ART=[
+ /* Iron Man: arc reactor */
+ `<circle cx="50" cy="75" r="36" fill="#0a2a33" stroke="#d8b45a" stroke-width="4"/><circle cx="50" cy="75" r="26" fill="none" stroke="#4de1ff" stroke-width="3" stroke-dasharray="6 4"/><polygon points="50,58 68,88 32,88" fill="#4de1ff" fill-opacity=".85"/><circle cx="50" cy="75" r="7" fill="#fff"/>`,
+ /* Captain America: shield */
+ `<circle cx="50" cy="75" r="42" fill="#b3202a"/><circle cx="50" cy="75" r="33" fill="#efe6c9"/><circle cx="50" cy="75" r="25" fill="#b3202a"/><circle cx="50" cy="75" r="17" fill="#1f4fa3"/><polygon points="${star(50,75,14,5.6)}" fill="#fff"/>`,
+ /* Thor: hammer and lightning */
+ `<path d="M72 18L56 52h14L54 92" fill="none" stroke="#4de1ff" stroke-width="3" stroke-linejoin="round"/><rect x="46" y="62" width="9" height="62" rx="2" fill="#7a5a2a" transform="rotate(18 50 90)"/><rect x="22" y="50" width="48" height="26" rx="4" fill="#9aa5ab" stroke="#d8b45a" stroke-width="2" transform="rotate(18 46 63)"/>`,
+ /* Hulk: green fist */
+ `<rect x="26" y="66" width="48" height="46" rx="14" fill="#4cae4f" stroke="#1f6b27" stroke-width="2.5"/><g fill="#4cae4f" stroke="#1f6b27" stroke-width="2.5"><circle cx="35" cy="64" r="9"/><circle cx="47" cy="60" r="9"/><circle cx="59" cy="60" r="9"/><circle cx="70" cy="65" r="8"/></g><ellipse cx="28" cy="94" rx="9" ry="13" fill="#4cae4f" stroke="#1f6b27" stroke-width="2.5"/><path d="M14 34l8 10M50 24v14M86 34l-8 10" stroke="#efe6c9" stroke-width="3" stroke-linecap="round"/>`,
+ /* Spider-Man: spider and web */
+ `<g fill="none" stroke="#6b1a1a" stroke-width="1"><path d="M50 75L10 25M50 75L90 25M50 75V12M50 75L8 80M50 75L92 80M50 75L25 135M50 75L75 135"/><path d="M30 50Q50 40 70 50M20 36Q50 22 80 36M36 90Q50 98 64 90"/></g><g fill="none" stroke="#d32f2f" stroke-width="3.5" stroke-linecap="round"><path d="M46 70L28 58L20 66M46 76L26 76L18 86M54 70L72 58L80 66M54 76L74 76L82 86M47 82L34 98M53 82L66 98"/></g><ellipse cx="50" cy="86" rx="8" ry="13" fill="#d32f2f"/><circle cx="50" cy="68" r="8" fill="#d32f2f"/>`,
+ /* Loki: horned helm */
+ `<path d="M50 140C14 130 8 80 28 34 28 74 42 100 50 108 58 100 72 74 72 34 92 80 86 130 50 140Z" fill="#d8b45a"/><path d="M50 52V112" stroke="#0a1a15" stroke-width="3"/><path d="M38 118h24" stroke="#0a1a15" stroke-width="3"/><circle cx="50" cy="40" r="7" fill="#3dffa6"/>`
+];
+function wall(r,ok){
+  r.innerHTML=`<p class="line" style="min-height:2.9em">${CONFIG.wallHint}</p><div class="wall"><div class="lights"></div>${ART.map((a,i)=>`<button class="fr" aria-label="${NAMES[i]}"><svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice"><rect width="100" height="150" fill="url(#bg${i})"/><defs><radialGradient id="bg${i}" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#1c6b4f"/><stop offset="1" stop-color="#07130f"/></radialGradient></defs>${a}</svg></button>`).join('')}</div><button class="btn" style="visibility:hidden"></button>`;
+  const L=$('.lights',r);for(let i=0;i<16;i++){const d=el('i');d.style.left=(i*6.4)+'%';d.style.top=(10+Math.sin(i/15*Math.PI)*12)+'px';d.style.animationDelay=rnd(0,2.6)+'s';L.appendChild(d)}
+  const ln=$('.line',r),bt=$('.btn',r);let seen=new Set();
+  $$('.fr',r).forEach((f,i)=>f.onclick=()=>{f.classList.add('on');seen.add(i);ln.textContent=CONFIG.wallLines[i%CONFIG.wallLines.length];ln.animate([{opacity:0},{opacity:1}],500);
+    const[x,y]=center(f);sparks(x,y,14);if(seen.size>=4){bt.style.visibility='visible';bt.textContent=CONFIG.wallNext;bt.classList.add('bob');bt.onclick=()=>go(3)}})}
+
+/* ---------- 4. the Tesseract ---------- */
+function gem(r,ok){
+  r.innerHTML=`<p class="line">${CONFIG.gemHint}</p><button class="gem" aria-label="Charge the Tesseract"><svg viewBox="0 0 100 100"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6fbff"/><stop offset=".5" stop-color="#4de1ff"/><stop offset="1" stop-color="#0a5f8a"/></linearGradient></defs><rect x="16" y="16" width="68" height="68" rx="3" fill="url(#gg)" fill-opacity=".35" stroke="#4de1ff" stroke-width="2.5"/><rect x="34" y="34" width="32" height="32" fill="url(#gg)" stroke="#e6fbff" stroke-width="2"/><path d="M16 16L34 34M84 16L66 34M16 84L34 66M84 84L66 66" stroke="#e6fbff" stroke-opacity=".8" stroke-width="2"/><rect x="44" y="44" width="12" height="12" fill="#fff"/></svg></button><div class="meter">${'<i></i>'.repeat(5)}</div>`;
+  const g=$('.gem',r),m=$$('.meter i',r),ln=$('.line',r);let n=0;
+  g.onclick=()=>{if(n>=5)return;g.classList.remove('hit');void g.offsetWidth;g.classList.add('hit');m[n++].classList.add('on');const[x,y]=center(g);sparks(x,y,12);
+    if(n===5)setTimeout(()=>{document.body.appendChild(el('div','flash'));g.classList.add('big');sparks(x,y,120);setTimeout(()=>sparks(x,y,80),350);
+      ln.innerHTML=`<span><b class="cin" style="font-size:clamp(22px,7vw,32px);display:block;margin-bottom:8px">${CONFIG.gemDone[0]}</b>${CONFIG.gemDone[1]}${CONFIG.FROM?`<br><small style="opacity:.8">${CONFIG.FROM}</small>`:''}</span>`;
+      const b=el('button','btn bob',CONFIG.replay);b.onclick=()=>go(0);r.appendChild(b)},500)}}
+
+const SC=[boot,file,wall,gem];
+go(0);
+</script></body></html>
